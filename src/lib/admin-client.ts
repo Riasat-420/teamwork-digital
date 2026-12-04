@@ -31,8 +31,11 @@ export async function logActivity(action: string, entity: string, details?: Reco
 export function useSaveSection() {
   const qc = useQueryClient();
   return async (key: ContentKey, value: unknown) => {
+    if (value === null || value === undefined) {
+      throw new Error("Section content cannot be empty.");
+    }
     const { data: { user } } = await supabase.auth.getUser();
-    const { error } = await supabase.from("site_content").upsert({ key, value: value as Json, updated_at: new Date().toISOString(), updated_by: user?.id ?? null });
+    const { error } = await supabase.from("site_content").upsert({ key, value: value as Exclude<Json, null>, updated_at: new Date().toISOString(), updated_by: user?.id ?? null });
     if (error) throw new Error(error.message.includes("row-level") ? "You don't have permission to change this section." : error.message);
     await logActivity("updated", key);
     await qc.invalidateQueries({ queryKey: ["site-content"] });
